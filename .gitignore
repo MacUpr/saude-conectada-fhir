@@ -1,0 +1,25 @@
+# Dependências
+node_modules/
+
+# Build
+dist/
+build/
+*.tsbuildinfo
+
+# Ambiente — segredos nunca entram no repositório
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+logs/
+
+# Cobertura de testes
+coverage/
+
+# Sistema operacional / editor
+.DS_Store
+.idea/
+.vscode/

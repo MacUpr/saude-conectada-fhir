@@ -1,0 +1,407 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Patient {
+  id                 String              @id @default(uuid())
+  cpf                String              @unique
+  cns                String              @unique
+  fullName           String
+  birthDate          DateTime
+  gender             String
+  phone              String?
+  email              String?
+  address            Json?
+  active             Boolean             @default(true)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  consents           Consent[]
+  diagnosticReports  DiagnosticReport[]
+  documentReferences DocumentReference[]
+  appointments       Appointment[]
+  auditEvents        AuditEvent[]        @relation("PatientAuditEvents")
+  notifications      Notification[]
+
+  @@index([cpf])
+  @@index([cns])
+}
+
+enum ConsentStatus {
+  ACTIVE
+  INACTIVE
+  REVOKED
+}
+
+enum ConsentActorType {
+  ORGANIZATION
+  PRACTITIONER
+  CATEGORY
+}
+
+enum ConsentProvisionType {
+  DENY
+  PERMIT
+}
+
+model Consent {
+  id             String               @id @default(uuid())
+  patientId      String
+  status         ConsentStatus
+  scope          String
+  actorType      ConsentActorType
+  actorId        String
+  actorDisplay   String
+  dataCategories String[]
+  purposes       String[]
+  periodStart    DateTime
+  periodEnd      DateTime?
+  provisionType  ConsentProvisionType
+  provisions     Json?
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
+  revokedAt      DateTime?
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([patientId])
+  @@index([status])
+}
+
+enum OrganizationType {
+  HOSPITAL
+  UBS
+  LABORATORY
+  EMPLOYER
+  CLINIC
+}
+
+model Organization {
+  id                String             @id @default(uuid())
+  name              String
+  cnes              String             @unique
+  cnpj              String             @unique
+  type              OrganizationType
+  active            Boolean            @default(true)
+  phone             String?
+  email             String?
+  address           Json?
+  createdAt         DateTime           @default(now())
+  practitioners     Practitioner[]
+  diagnosticReports DiagnosticReport[]
+  appointments      Appointment[]
+  slots             Slot[]
+  schedules         Schedule[]
+
+  @@index([cnes])
+  @@index([cnpj])
+}
+
+enum RegistryType {
+  CRM
+  CRF
+  COREN
+  CRO
+}
+
+model Practitioner {
+  id             String       @id @default(uuid())
+  cpf            String       @unique
+  cns            String?
+  fullName       String
+  registryType   RegistryType
+  registryNumber String
+  registryState  String
+  specialty      String?
+  organizationId String
+  active         Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+
+  organization      Organization       @relation(fields: [organizationId], references: [id])
+  diagnosticReports DiagnosticReport[]
+  appointments      Appointment[]
+  slots             Slot[]
+  schedules         Schedule[]
+
+  @@index([cpf])
+  @@index([organizationId])
+}
+
+/// Categoria LGPD do dado clínico. É este rótulo — e não o `resourceType` —
+/// que o motor de consentimento usa para decidir acesso. Sem ele era
+/// impossível distinguir um ASO de um hemograma: ambos são DiagnosticReport.
+enum DataCategory {
+  GENERAL_HEALTH
+  LAB_RESULTS_STANDARD
+  OCCUPATIONAL_ASO
+  IMAGING
+  RESTRICTED_SENSITIVE
+  PRESCRIPTION
+  VACCINATION
+}
+
+enum DiagnosticReportStatus {
+  REGISTERED
+  PARTIAL
+  PRELIMINARY
+  FINAL
+  AMENDED
+  CANCELLED
+}
+
+model DiagnosticReport {
+  id             String                 @id @default(uuid())
+  patientId      String
+  practitionerId String?
+  organizationId String
+  status         DiagnosticReportStatus
+  category       String
+  dataCategory   DataCategory
+  loincCode      String
+  tussCode       String?
+  sigtapCode     String?
+  title          String
+  conclusion     String?
+  performedAt    DateTime
+  issuedAt       DateTime
+  createdAt      DateTime               @default(now())
+
+  patient            Patient             @relation(fields: [patientId], references: [id])
+  practitioner       Practitioner?       @relation(fields: [practitionerId], references: [id])
+  organization       Organization        @relation(fields: [organizationId], references: [id])
+  observations       Observation[]
+  documentReferences DocumentReference[]
+
+  @@index([patientId, performedAt])
+  @@index([organizationId])
+  @@index([status])
+  @@index([dataCategory])
+}
+
+model Observation {
+  id                 String       @id @default(uuid())
+  diagnosticReportId String
+  dataCategory       DataCategory
+  loincCode          String
+  component          String
+  valueQuantity      Float?
+  valueString        String?
+  unit               String?
+  referenceRangeLow  Float?
+  referenceRangeHigh Float?
+  interpretation     String?
+  createdAt          DateTime     @default(now())
+
+  diagnosticReport DiagnosticReport @relation(fields: [diagnosticReportId], references: [id])
+
+  @@index([diagnosticReportId])
+  @@index([dataCategory])
+}
+
+enum DocumentReferenceType {
+  LAB_REPORT
+  IMAGING
+  PRESCRIPTION
+  ASO
+  ATESTADO
+  OTHER
+}
+
+model DocumentReference {
+  id                 String                @id @default(uuid())
+  patientId          String
+  diagnosticReportId String?
+  type               DocumentReferenceType
+  dataCategory       DataCategory
+  s3Key              String
+  mimeType           String
+  sizeBytes          Int
+  hash               String
+  digitalSignature   String?
+  createdAt          DateTime              @default(now())
+
+  patient          Patient           @relation(fields: [patientId], references: [id])
+  diagnosticReport DiagnosticReport? @relation(fields: [diagnosticReportId], references: [id])
+
+  @@index([patientId])
+  @@index([diagnosticReportId])
+  @@index([dataCategory])
+}
+
+enum AppointmentStatus {
+  PROPOSED
+  PENDING
+  BOOKED
+  ARRIVED
+  FULFILLED
+  CANCELLED
+  NOSHOW
+}
+
+enum ServiceType {
+  CONSULTATION
+  LAB_COLLECTION
+  IMAGING
+  VACCINATION
+  TELEMEDICINE
+}
+
+enum ServiceCategory {
+  SUS
+  PRIVATE
+  INSURANCE
+}
+
+model Appointment {
+  id              String            @id @default(uuid())
+  patientId       String
+  organizationId  String
+  practitionerId  String?
+  slotId          String?           @unique
+  status          AppointmentStatus
+  serviceType     ServiceType
+  serviceCategory ServiceCategory
+  specialty       String?
+  scheduledStart  DateTime
+  scheduledEnd    DateTime
+  description     String?
+  qrCode          String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+  cancelledAt     DateTime?
+
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  organization Organization  @relation(fields: [organizationId], references: [id])
+  practitioner Practitioner? @relation(fields: [practitionerId], references: [id])
+  slot         Slot?         @relation(fields: [slotId], references: [id])
+
+  @@index([patientId, scheduledStart])
+  @@index([organizationId])
+  @@index([status])
+}
+
+enum SlotStatus {
+  FREE
+  BUSY
+  BUSY_UNAVAILABLE
+}
+
+model Slot {
+  id             String      @id @default(uuid())
+  scheduleId     String
+  organizationId String
+  practitionerId String?
+  status         SlotStatus
+  start          DateTime
+  end            DateTime
+  serviceType    ServiceType
+  createdAt      DateTime    @default(now())
+
+  schedule     Schedule      @relation(fields: [scheduleId], references: [id])
+  organization Organization  @relation(fields: [organizationId], references: [id])
+  practitioner Practitioner? @relation(fields: [practitionerId], references: [id])
+  appointment  Appointment?
+
+  @@index([scheduleId])
+  @@index([organizationId])
+  @@index([status, start])
+}
+
+model Schedule {
+  id                   String      @id @default(uuid())
+  organizationId       String
+  practitionerId       String?
+  serviceType          ServiceType
+  active               Boolean     @default(true)
+  planningHorizonStart DateTime
+  planningHorizonEnd   DateTime
+  createdAt            DateTime    @default(now())
+
+  organization Organization  @relation(fields: [organizationId], references: [id])
+  practitioner Practitioner? @relation(fields: [practitionerId], references: [id])
+  slots        Slot[]
+
+  @@index([organizationId])
+}
+
+enum AuditAction {
+  CREATE
+  READ
+  UPDATE
+  DELETE
+  SEARCH
+}
+
+enum AuditOutcomeCode {
+  SUCCESS
+  MINOR_FAILURE
+  SERIOUS_FAILURE
+  MAJOR_FAILURE
+}
+
+enum AuditAgentType {
+  PATIENT
+  PRACTITIONER
+  ORGANIZATION
+  SYSTEM
+}
+
+model AuditEvent {
+  id                  String           @id @default(uuid())
+  type                String
+  subtype             String
+  action              AuditAction
+  recorded            DateTime         @default(now())
+  outcomeCode         AuditOutcomeCode
+  outcomeDesc         String?
+  agentType           AuditAgentType
+  agentId             String
+  agentDisplay        String
+  agentOrganizationId String?
+  entityType          String?
+  entityId            String?
+  entityDisplay       String?
+  consentId           String?
+  patientId           String?
+  sourceIp            String?
+  userAgent           String?
+
+  patient Patient? @relation("PatientAuditEvents", fields: [patientId], references: [id])
+
+  @@index([agentId])
+  @@index([entityId])
+  @@index([recorded])
+  // A trilha do paciente é lida por (patientId, recorded desc) — sem este
+  // índice composto a tela "Quem viu meus dados?" varre a tabela inteira.
+  @@index([patientId, recorded])
+}
+
+enum NotificationType {
+  LAB_RESULT
+  APPOINTMENT
+  REMINDER
+  CONSENT
+  SECURITY
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  patientId String
+  type      NotificationType
+  title     String
+  body      String
+  read      Boolean          @default(false)
+  entityId  String?
+  createdAt DateTime         @default(now())
+
+  patient Patient @relation(fields: [patientId], references: [id])
+
+  @@index([patientId, createdAt])
+}

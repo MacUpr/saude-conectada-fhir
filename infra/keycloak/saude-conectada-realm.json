@@ -1,0 +1,49 @@
+{
+  "realm": "saude-conectada",
+  "enabled": true,
+  "displayName": "Plataforma Unificada de Saúde Conectada",
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "accessTokenLifespan": 3600,
+  "roles": {
+    "realm": [
+      { "name": "PATIENT", "description": "Cidadão — dono dos próprios dados" },
+      { "name": "PRACTITIONER", "description": "Profissional de saúde" },
+      { "name": "ORGANIZATION_ADMIN", "description": "Gestor de estabelecimento" },
+      { "name": "LAB_TECHNICIAN", "description": "Laboratório — apenas escrita" },
+      { "name": "EMPLOYER", "description": "Empregador — apenas ASO" },
+      { "name": "SYSTEM_ADMIN", "description": "Administrador da plataforma — sem acesso clínico" }
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "saude-backend",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "serviceAccountsEnabled": true,
+      "standardFlowEnabled": true,
+      "redirectUris": ["http://localhost:3000/*"],
+      "webOrigins": ["http://localhost:3000"],
+      "defaultClientScopes": ["openid", "profile", "email"]
+    },
+    {
+      "clientId": "app-cidadao",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "attributes": { "pkce.code.challenge.method": "S256" },
+      "redirectUris": ["http://localhost:5175/*"],
+      "webOrigins": ["http://localhost:5175"]
+    }
+  ],
+  "clientScopes": [
+    {
+      "name": "patient/*.read",
+      "description": "Escopo SMART on FHIR — leitura no contexto do paciente",
+      "protocol": "openid-connect"
+    }
+  ]
+}

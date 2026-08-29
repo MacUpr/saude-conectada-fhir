@@ -1,0 +1,97 @@
+@import 'tailwindcss';
+
+/**
+ * Paleta do projeto — mesma nomenclatura dos outros protótipos
+ * (tinta / agua / eletrico / alerta / critico / ok).
+ */
+@theme {
+  /*
+   * Rampas completas (50–950). A versão anterior definia só três degraus por
+   * cor, e as telas alcançavam tons inexistentes — em Tailwind 4 um token não
+   * declarado simplesmente não gera CSS, então o elemento ficava sem estilo.
+   */
+
+  /* Neutro — texto, fundo e bordas */
+  --color-tinta-50: #f4f6f8;
+  --color-tinta-100: #e8ecf1;
+  --color-tinta-200: #cbd5e1;
+  --color-tinta-300: #a8b8ca;
+  --color-tinta-400: #7c8da3;
+  --color-tinta-500: #5d6f87;
+  --color-tinta-600: #44546a;
+  --color-tinta-700: #334156;
+  --color-tinta-800: #22303f;
+  --color-tinta-900: #16222e;
+  --color-tinta-950: #0d151d;
+
+  /* Água — dado clínico, informação neutra */
+  --color-agua-50: #eefaf9;
+  --color-agua-100: #d6f2f0;
+  --color-agua-200: #ade4e2;
+  --color-agua-300: #7bcecd;
+  --color-agua-400: #45b5b5;
+  --color-agua-500: #17a2a2;
+  --color-agua-600: #108687;
+  --color-agua-700: #0e6f72;
+  --color-agua-800: #0d585c;
+  --color-agua-900: #0c494c;
+  --color-agua-950: #052d30;
+
+  /* Elétrico — ação primária, navegação */
+  --color-eletrico-50: #eef2ff;
+  --color-eletrico-100: #dce6ff;
+  --color-eletrico-200: #c0d0ff;
+  --color-eletrico-300: #96b0fc;
+  --color-eletrico-400: #6486f9;
+  --color-eletrico-500: #3b62f6;
+  --color-eletrico-600: #2748eb;
+  --color-eletrico-700: #2540b8;
+  --color-eletrico-800: #223892;
+  --color-eletrico-900: #213474;
+  --color-eletrico-950: #182046;
+
+  /* Alerta — atenção, break-the-glass */
+  --color-alerta-50: #fdf9ed;
+  --color-alerta-100: #fdefd2;
+  --color-alerta-200: #fadda4;
+  --color-alerta-300: #f6c46c;
+  --color-alerta-400: #f1a63c;
+  --color-alerta-500: #e0a021;
+  --color-alerta-600: #c47f14;
+  --color-alerta-700: #9a6b0d;
+  --color-alerta-800: #7d5211;
+  --color-alerta-900: #684415;
+  --color-alerta-950: #3c2407;
+
+  /* Crítico — negação, erro, bloqueio LGPD */
+  --color-critico-50: #fdf3f3;
+  --color-critico-100: #fde0e0;
+  --color-critico-200: #fbc7c7;
+  --color-critico-300: #f7a1a1;
+  --color-critico-400: #ef6c6c;
+  --color-critico-500: #d84545;
+  --color-critico-600: #c42d2d;
+  --color-critico-700: #9b2727;
+  --color-critico-800: #812424;
+  --color-critico-900: #6c2424;
+  --color-critico-950: #3a0e0e;
+
+  /* OK — permissão, sucesso, aptidão */
+  --color-ok-50: #f0fbf4;
+  --color-ok-100: #d8f3e2;
+  --color-ok-200: #b4e7c9;
+  --color-ok-300: #83d3a8;
+  --color-ok-400: #4fb883;
+  --color-ok-500: #2ea968;
+  --color-ok-600: #1f8b53;
+  --color-ok-700: #1a7345;
+  --color-ok-800: #175c39;
+  --color-ok-900: #144c31;
+  --color-ok-950: #072a1a;
+}
+
+html { color-scheme: light dark; }
+
+body {
+  @apply bg-tinta-50 text-tinta-800 antialiased;
+}
